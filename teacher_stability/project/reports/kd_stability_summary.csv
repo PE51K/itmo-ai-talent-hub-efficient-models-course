@@ -1,0 +1,6 @@
+run,description,n_seeds,acc_mean_pct,acc_std_pct,f1_mean_pct,f1_std_pct
+hard_p10,"Student CE, 10% labels",3,84.2890,1.2924,84.6847,1.1978
+kd_p10,"Student KD, labeled 10% only",3,84.0596,0.5959,84.6761,0.5158
+kdu_p10,"Student KD, all texts; 10% labels",3,88.0734,0.1986,88.4277,0.1335
+kdu_p10_ts1,"Student KD, teacher seed 1",3,88.6086,0.4342,88.9557,0.3731
+kdu_p10_ts2,"Student KD, teacher seed 2",3,88.3792,0.7283,88.8100,0.6261
