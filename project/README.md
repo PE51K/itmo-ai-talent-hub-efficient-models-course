@@ -133,3 +133,7 @@ docker run --rm -v "$PWD/results:/app/results" kd-tiny plots.py
 ```
 
 Environment of the reported runs: Kaggle, Tesla T4, Python 3.13.15, PyTorch 2.11.0+cu128, Transformers 5.16.1. The notebook uses the PyTorch and Transformers preinstalled on Kaggle; `uv.lock` and the Docker image pin PyTorch 2.15.0 and Transformers 5.21.1, which were not used for the reported numbers.
+
+## Gold targets for uncertain teacher predictions
+
+The [Colab experiment](../teacher_stability/relabel_uncertain_teacher.ipynb) replaced teacher targets with gold labels at positive-class probabilities from 0.45 to 0.55. On the SST-2 validation split, Ettin-17M reached 88.99% accuracy with 7,114 distinct labels versus 88.19% with 6,735 labels for its Colab distillation control (student seed 0 for both).
