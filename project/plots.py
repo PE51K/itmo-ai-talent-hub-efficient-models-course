@@ -1,4 +1,5 @@
 import argparse
+import csv
 import json
 import re
 from pathlib import Path
@@ -8,7 +9,10 @@ import numpy as np
 
 
 ROWS = [
+    ("teacher_p1", "Teacher, 1% labels"),
+    ("teacher_p5", "Teacher, 5% labels"),
     ("teacher_p10", "Teacher, 10% labels"),
+    ("teacher_p25", "Teacher, 25% labels"),
     ("teacher_p100", "Teacher, 100% labels"),
     ("hard_p10", "Student, CE, 10% labels"),
     ("kd_p10", "Student, KD on the 10%"),
@@ -28,37 +32,55 @@ CURVE = [1, 5, 10, 25, 100]
 SIZES = ["17m", "32m", "68m"]
 
 
-def load(results: Path) -> dict[str, list[dict]]:
+def load(results: Path) -> dict[str, dict]:
     """
-    Group runs by config, the seed suffix _s<n> dropped
+    {config: {"n": seeds, "acc": (mean, std), "f1": (mean, std)}} in %, std is None for one seed
     """
-    groups = {}
+    runs = {}
     for path in sorted((results / "runs").glob("*.json")):
         if not path.stem.startswith("bench"):
-            groups.setdefault(re.sub(r"_s\d+$", "", path.stem), []).append(json.loads(path.read_text()))
-    return groups
+            runs.setdefault(re.sub(r"_s\d+$", "", path.stem), []).append(json.loads(path.read_text()))
+    configs = {}
+    for name, group in runs.items():
+        configs[name] = {"n": len(group)}
+        for key in ["acc", "f1"]:
+            v = np.array([r[key] for r in group]) * 100
+            configs[name][key] = (v.mean(), v.std(ddof=1) if len(v) > 1 else None)
+    # teacher seeds 1 and 2 at 1, 5, 25, 100% were trained on an RTX 4080, only their summary is in the repository
+    seeds = results / "teacher_seeds.csv"
+    if seeds.exists():
+        with seeds.open() as f:
+            for r in csv.DictReader(f):
+                name, n = f"teacher_{r['subset']}", int(r["n_seeds"])
+                if n > configs.get(name, {"n": 0})["n"]:
+                    configs[name] = {
+                        "n": n,
+                        "acc": (float(r["accuracy_mean_pct"]), float(r["accuracy_sample_std_pct"])),
+                        "f1": (float(r["f1_mean_pct"]), float(r["f1_sample_std_pct"])),
+                    }
+    return configs
 
 
-def cell(runs: list[dict], key: str) -> str:
-    v = np.array([r[key] for r in runs]) * 100
-    return f"{v.mean():.1f}" if len(v) == 1 else f"{v.mean():.1f} ± {v.std(ddof=1):.1f}"
+def cell(config: dict, key: str) -> str:
+    mean, std = config[key]
+    return f"{mean:.1f}" if std is None else f"{mean:.1f} ± {std:.1f}"
 
 
-def table(groups: dict) -> str:
+def table(configs: dict) -> str:
     lines = ["| Config | Run | Accuracy, % | F1, % | Seeds |", "|---|---|---|---|---|"]
-    for key, label in ROWS:
-        if key in groups:
-            runs = groups[key]
-            lines.append(f"| {label} | `{key}` | {cell(runs, 'acc')} | {cell(runs, 'f1')} | {len(runs)} |")
+    for name, label in ROWS:
+        if name in configs:
+            c = configs[name]
+            lines.append(f"| {label} | `{name}` | {cell(c, 'acc')} | {cell(c, 'f1')} | {c['n']} |")
     return "\n".join(lines)
 
 
-def size_table(groups: dict) -> str:
+def size_table(configs: dict) -> str:
     lines = ["| Student | `hard_p10`, % | `kdu_p10`, % | `hard_p100`, % |", "|---|---|---|---|"]
     for size in SIZES:
         keys = [k if size == "17m" else f"{k}_{size}" for k in ["hard_p10", "kdu_p10", "hard_p100"]]
-        if any(k in groups for k in keys):
-            lines.append(f"| Ettin-encoder-{size} | " + " | ".join(cell(groups[k], "acc") if k in groups else "" for k in keys) + " |")
+        if any(k in configs for k in keys):
+            lines.append(f"| Ettin-encoder-{size} | " + " | ".join(cell(configs[k], "acc") if k in configs else "" for k in keys) + " |")
     return "\n".join(lines)
 
 
@@ -76,26 +98,15 @@ def bench_table(results: Path) -> str:
     return "\n".join(lines) + f"\n\nCPU latency with {b['cpu_threads']} PyTorch threads, GPU: {b['env']['device']}."
 
 
-def curve(groups: dict, out: Path) -> None:
+def curve(configs: dict, out: Path) -> None:
     fig, ax = plt.subplots(figsize=(6, 4))
     for prefix, label in [("teacher", "Teacher, CE"), ("hard", "Student, CE"), ("kdu", "Student, KD on all texts")]:
-        xs, means, stds, single = [], [], [], []
-        for p in CURVE:
-            runs = groups.get(f"{prefix}_p{p}")
-            if runs:
-                acc = np.array([r["acc"] for r in runs]) * 100
-                xs.append(p)
-                means.append(acc.mean())
-                stds.append(acc.std(ddof=1) if len(acc) > 1 else 0)
-                single.append(len(acc) == 1)
-        if not xs:
-            continue
-        line = ax.errorbar(xs, means, yerr=stds, marker="o", ms=4, capsize=4, elinewidth=1.5, label=label)
-        # one-seed points have no spread to show
-        ax.plot([x for x, s in zip(xs, single) if s], [m for m, s in zip(means, single) if s], "o", ms=6, mfc="white", c=line[0].get_color(), zorder=4)
-    if "kd_p100" in groups:
-        ax.axhline(np.mean([r["acc"] for r in groups["kd_p100"]]) * 100, ls="--", c="gray", label="Student, KD, 100% labels")
-    ax.plot([], [], "o", ms=6, mfc="white", c="gray", label="1 seed, no error bar")
+        points = [(p, *configs[f"{prefix}_p{p}"]["acc"]) for p in CURVE if f"{prefix}_p{p}" in configs]
+        if points:
+            xs, means, stds = zip(*points)
+            ax.errorbar(xs, means, yerr=[s or 0 for s in stds], marker="o", ms=4, capsize=4, elinewidth=1.5, label=label)
+    if "kd_p100" in configs:
+        ax.axhline(configs["kd_p100"]["acc"][0], ls="--", c="gray", label="Student, KD, 100% labels")
     ax.set_xscale("log")
     ax.set_xticks(CURVE, [f"{p}%" for p in CURVE])
     ax.set_xlabel("Labeled share of the SST-2 train set")
@@ -111,10 +122,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--results", type=Path, default=Path(__file__).parent / "results")
     args = parser.parse_args()
-    groups = load(args.results)
+    configs = load(args.results)
     (args.results / "figures").mkdir(exist_ok=True)
-    curve(groups, args.results / "figures" / "label_curve.png")
-    summary = table(groups) + "\n\n" + size_table(groups) + "\n\n" + bench_table(args.results)
+    curve(configs, args.results / "figures" / "label_curve.png")
+    summary = table(configs) + "\n\n" + size_table(configs) + "\n\n" + bench_table(args.results)
     (args.results / "summary.md").write_text(summary + "\n")
     print(summary)
 

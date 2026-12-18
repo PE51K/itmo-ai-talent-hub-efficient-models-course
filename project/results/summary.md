@@ -1,7 +1,10 @@
 | Config | Run | Accuracy, % | F1, % | Seeds |
 |---|---|---|---|---|
+| Teacher, 1% labels | `teacher_p1` | 89.6 ± 1.8 | 89.6 ± 1.7 | 3 |
+| Teacher, 5% labels | `teacher_p5` | 93.4 ± 0.6 | 93.6 ± 0.6 | 3 |
 | Teacher, 10% labels | `teacher_p10` | 94.1 ± 0.7 | 94.2 ± 0.6 | 3 |
-| Teacher, 100% labels | `teacher_p100` | 95.9 | 96.0 | 1 |
+| Teacher, 25% labels | `teacher_p25` | 95.2 ± 0.4 | 95.3 ± 0.4 | 3 |
+| Teacher, 100% labels | `teacher_p100` | 95.8 ± 0.3 | 95.9 ± 0.3 | 3 |
 | Student, CE, 10% labels | `hard_p10` | 84.3 ± 1.3 | 84.7 ± 1.2 | 3 |
 | Student, KD on the 10% | `kd_p10` | 84.1 ± 0.6 | 84.7 ± 0.5 | 3 |
 | Student, KD on all texts, 10% labels | `kdu_p10` | 88.1 ± 0.2 | 88.4 ± 0.1 | 3 |
