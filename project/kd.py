@@ -83,6 +83,9 @@ def run_list() -> dict[str, dict]:
 
     for s in [1, 2]:
         teacher("p10", seed=s)
+    for p in [1, 5, 25, 100]:
+        for s in SEEDS[1:]:
+            teacher(f"p{p}", seed=s)
     for t in [1, 4]:
         students(f"kdu_p10_t{t}", "p10", "all", "teacher_p10", temperature=float(t))
     students("kdu_p10_a1", "p10", "all", "teacher_p10", alpha=1.0)

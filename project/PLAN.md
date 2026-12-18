@@ -1,6 +1,6 @@
 # Plan: knowledge distillation into a 17M encoder with 10% of the labels
 
-Course topic: "Data-Efficient Training — Knowledge Distillation от большой к tiny модели на маленьком 10% данных". Submission and defense: 05.12.2026, 10 minutes per team. The course requires code with a README that reproduces the results (a Dockerfile with pinned dependencies is a plus) and detailed slides: motivation, plan of work, libraries, a review of the papers used, results, conclusions and next steps.
+Course topic: "Data-Efficient Training — Knowledge Distillation от большой к tiny модели на маленьком 10% данных". Submission: 05.12.2026. Defense: 19.12.2026, 11:20 Moscow time, 10 minutes per team. The course requires code with a README that reproduces the results (a Dockerfile with pinned dependencies is a plus) and detailed slides: motivation, plan of work, libraries, a review of the papers used, results, conclusions and next steps.
 
 ## Method
 
@@ -28,7 +28,7 @@ The student loss is `(1 - a) * CE(student, gold) + a * T^2 * KL(teacher_T || stu
 
 The same configs at 1%, 5%, and 25% give the label curve; `hard_kc10` and `kdu_kc10` replace the random 10% by k-center greedy selection ([Sener & Savarese, 2018](https://arxiv.org/abs/1708.00489)) on mean-pooled embeddings of the pretrained teacher. The random subsets are nested: the 1% is inside the 5%, the 10%, and the 25%.
 
-Hyperparameters: AdamW, weight decay 0.01, linear warmup over 6% of steps and linear decay, batch 32, fp16 autocast. Teacher: LR 3e-5, 3 epochs. Student: LR 1e-4, 5 epochs. A run takes at least 300 steps, which gives the 1% and 5% subsets more epochs. Student configs run with seeds 0, 1, 2; teacher configs with seed 0.
+Hyperparameters: AdamW, weight decay 0.01, linear warmup over 6% of steps and linear decay, batch 32, fp16 autocast. Teacher: LR 3e-5, 3 epochs. Student: LR 1e-4, 5 epochs. A run takes at least 300 steps, which gives the 1% and 5% subsets more epochs. Student configs and teacher configs on random subsets run with seeds 0, 1, 2; `teacher_kc10` with seed 0.
 
 ## Questions and the comparisons that answer them
 
@@ -37,9 +37,10 @@ Hyperparameters: AdamW, weight decay 0.01, linear warmup over 6% of steps and li
 3. How does the gain change with the label budget? `hard` vs `kdu` at 1%, 5%, 10%, 25%.
 4. Does selecting which 10% to label still matter under KD? `hard_kc10 - hard_p10` vs `kdu_kc10 - kdu_p10`.
 5. What does the student cost compared to the teacher? Parameters, CPU latency for a batch of 32, T4 throughput.
-6. How much does the teacher vary between seeds? `teacher_p10` with seeds 0, 1, 2.
+6. How much does the teacher vary between seeds? `teacher` at 1%, 5%, 10%, 25%, and 100% with seeds 0, 1, 2; `kdu_p10` from each `teacher_p10` seed (`_ts1`, `_ts2`).
 7. Does the KD gain depend on the temperature and on the CE term? `kdu_p10` at T = 2 vs T = 1 (`_t1`), T = 4 (`_t4`), and alpha = 1, KL only (`_a1`).
 8. Does a larger student close more of the gap to the teacher? `hard_p10`, `kdu_p10`, `hard_p100` with Ettin-encoder-17m, -32m (12.7M parameters outside the embeddings), and -68m (42.6M), same hyperparameters.
+9. Do gold labels on the sentences where the teacher is uncertain raise the student? `kdu_p10_s0` vs the same run with CE on the gold label where `teacher_p10` gives the positive class a probability from 0.45 to 0.55.
 
 A difference counts as a result when it exceeds the sum of the two standard deviations over seeds.
 
@@ -50,6 +51,7 @@ A difference counts as a result when it exceeds the sum of the two standard devi
 | `kd.py` | Data, training, KD loss, k-center, benchmark, the list of runs. Writes `results/runs/<run>.json`, teacher logits to `results/logits/`, k-center indices to `results/subsets/`. |
 | `plots.py` | `results/summary.md` (mean ± std per config) and `results/figures/label_curve.png`. |
 | `kd_kaggle.ipynb` | Runs `kd.py` on Kaggle or Colab, resumes from earlier results, zips `results/`. |
+| `uncertain_gold.ipynb` | Question 9 on Colab: `kdu_p10_s0` and its variant with gold labels on uncertain sentences. |
 
 `uv run python kd.py --smoke` checks the whole pipeline on CPU (13 min in the Docker image on an Apple-silicon Mac): 2,000 train sentences, the 17M model as its own teacher, one seed, results in `results_smoke/`.
 

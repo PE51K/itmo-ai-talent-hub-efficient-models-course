@@ -1,0 +1,27 @@
+{
+  "model": "student",
+  "checkpoint": "jhu-clsp/ettin-encoder-17m",
+  "subset": "p10",
+  "seed": 0,
+  "texts": "all",
+  "teacher": "teacher_p10",
+  "alpha": 0.5,
+  "temperature": 2.0,
+  "uncertain_texts": 0,
+  "extra_gold_labels": 0,
+  "total_gold_labels": 6735,
+  "probability_interval": null,
+  "steps": 10525,
+  "n_labeled": 6735,
+  "n_texts": 67349,
+  "labeled_positive": 0.5517446176688938,
+  "train_time": 346.7546772956848,
+  "acc": 0.8818807339449541,
+  "f1": 0.8866886688668867,
+  "env": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "python": "3.13.18",
+    "device": "Tesla T4"
+  }
+}
