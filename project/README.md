@@ -1,6 +1,6 @@
 # Knowledge distillation into a 17M encoder with 10% of SST-2 labels
 
-A 17M-parameter student distilled from a 400M teacher through all SST-2 train sentences reached 89.7% test accuracy with gold labels for 10% of them, against 84.3% with cross-entropy on the same labels and 89.5% with all labels. Group project of the ITMO "Efficient models" course, defense on 19.12.2026 at 11:20 Moscow time. The report ([`report.pdf`](report.pdf)) and the defense slides ([`slides/ITMO_Knowledge_Distillation_SST2_2026.pptx`](slides/ITMO_Knowledge_Distillation_SST2_2026.pptx)) are in Russian; [`slides/slides.pdf`](slides/slides.pdf) is a longer English deck with the paper review. Method, questions, and schedule are in [`PLAN.md`](PLAN.md).
+A 17M-parameter student distilled from a 400M teacher through all SST-2 train sentences reached 89.7% test accuracy with gold labels for 10% of them, against 84.3% with cross-entropy on the same labels and 89.5% with all labels. Group project of the ITMO "Efficient models" course, defense on 19.12.2026 at 11:20 Moscow time. The report ([`report.pdf`](report.pdf)) and the defense slides ([`slides/ITMO_Knowledge_Distillation_SST2_2026.pptx`](slides/ITMO_Knowledge_Distillation_SST2_2026.pptx)) are in Russian. Method, questions, and schedule are in [`PLAN.md`](PLAN.md).
 
 ## Setup
 
@@ -111,7 +111,7 @@ Hyperparameters were not tuned for any run, and the student LR and epochs are th
 | `results/runs/` | One JSON per run: config, metrics, train time, environment; `bench*.json` for the benchmark |
 | `results/logits/`, `results/subsets/` | Teacher logits on all train sentences, k-center indices |
 | `report.pdf` | Report in Russian, 4 pages |
-| `slides/` | Defense slides in Russian (`.pptx`, with speaker notes); English Beamer slides, `latexmk -pdf slides.tex` in that folder |
+| `slides/` | Defense slides in Russian (`.pptx`, with speaker notes) |
 | `Dockerfile`, `pyproject.toml`, `uv.lock` | Pinned environment for `kd.py` and `plots.py` |
 | `PLAN.md` | Method, questions, five-day schedule, papers |
 
