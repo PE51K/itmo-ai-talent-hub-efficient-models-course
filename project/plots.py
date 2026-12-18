@@ -1,5 +1,4 @@
 import argparse
-import csv
 import json
 import re
 from pathlib import Path
@@ -46,18 +45,6 @@ def load(results: Path) -> dict[str, dict]:
         for key in ["acc", "f1"]:
             v = np.array([r[key] for r in group]) * 100
             configs[name][key] = (v.mean(), v.std(ddof=1) if len(v) > 1 else None)
-    # teacher seeds 1 and 2 at 1, 5, 25, 100% were trained on an RTX 4080, only their summary is in the repository
-    seeds = results / "teacher_seeds.csv"
-    if seeds.exists():
-        with seeds.open() as f:
-            for r in csv.DictReader(f):
-                name, n = f"teacher_{r['subset']}", int(r["n_seeds"])
-                if n > configs.get(name, {"n": 0})["n"]:
-                    configs[name] = {
-                        "n": n,
-                        "acc": (float(r["accuracy_mean_pct"]), float(r["accuracy_sample_std_pct"])),
-                        "f1": (float(r["f1_mean_pct"]), float(r["f1_sample_std_pct"])),
-                    }
     return configs
 
 

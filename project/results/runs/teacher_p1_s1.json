@@ -1,0 +1,24 @@
+{
+ "model": "teacher",
+ "checkpoint": "jhu-clsp/ettin-encoder-400m",
+ "subset": "p1",
+ "texts": "subset",
+ "teacher": null,
+ "temperature": 2.0,
+ "alpha": 0.0,
+ "seed": 1,
+ "steps": 300,
+ "n_labeled": 673,
+ "n_texts": 673,
+ "labeled_positive": 0.5423476968796433,
+ "train_time": 40.21019792556763,
+ "acc": 0.9025229357798165,
+ "f1": 0.9024110218140069,
+ "pool_acc": 0.8627596549317733,
+ "env": {
+  "torch": "2.15.0+cu132",
+  "transformers": "5.21.1",
+  "python": "3.12.10",
+  "device": "NVIDIA GeForce RTX 4080"
+ }
+}
